@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="description" content="一棵由粒子组成的圣诞树，对着摄像头张手、握拳就能玩。" />
+    <title>打开你的圣诞树</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l8 11h-4l6 8H6l6-8H8z' fill='%231c9a52'/><path d='M14 22h4v6h-4z' fill='%23e9b95c'/></svg>" />
+    <script>
+      // 网断了、程序没下载下来：别让按钮一直暗着，给一个重试
+      addEventListener('error', (e) => {
+        const b = document.getElementById('open-gift');
+        if (!b || !e.target || e.target.tagName !== 'SCRIPT') return;
+        b.disabled = false;
+        b.textContent = '没加载出来，点一下重试';
+        b.onclick = () => location.reload();
+      }, true);
+    </script>
+  </head>
+  <body>
+    <div id="app" data-screen="intro" data-camera="off" data-topper="star">
+      <div id="viewfinder">
+        <canvas id="vf-under"></canvas>
+        <video id="cam" playsinline muted></video>
+        <canvas id="vf-cam" hidden></canvas>
+        <canvas id="vf-over" aria-label="取景框，写字时可以直接在上面写"></canvas>
+      </div>
+      <canvas id="stage" aria-label="粒子圣诞树"></canvas>
+
+      <section id="intro">
+        <button id="open-gift" type="button" disabled>打开你的圣诞树</button>
+        <p>会用到摄像头来看你的手势，画面只留在这台设备上</p>
+      </section>
+
+      <div id="chapters" aria-label="开场章节"></div>
+      <button id="skip-story" type="button">跳过</button>
+
+      <header id="greeting">
+        <div><p id="g-to"></p><p id="g-name"></p></div>
+        <h1 id="g-title"><span></span> <b id="g-wish"></b></h1>
+      </header>
+
+      <section id="letter" aria-label="星星里的信">
+        <div id="env-glow"></div>
+        <canvas id="env-inside"></canvas>
+        <canvas id="env-lining"></canvas>
+        <div id="card">
+          <canvas id="card-right"></canvas>
+          <div id="card-text" aria-live="polite">
+            <h2 id="l-to"></h2>
+            <div id="l-message"></div>
+            <p id="l-sign"></p>
+          </div>
+          <div id="card-cover"><canvas id="card-front"></canvas><canvas id="card-left"></canvas></div>
+        </div>
+        <canvas id="env-pocket"></canvas>
+        <canvas id="env-flap"></canvas>
+        <canvas id="env-front"></canvas>
+        <canvas id="env-dust"></canvas>
+        <button id="env" type="button" aria-label="拆开信封"></button>
+        <p id="env-hint"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6" /></svg><span>按住封口，往上拉开</span></p>
+      </section>
+
+      <section id="meteor-card" aria-label="流星里的愿望" aria-live="polite" hidden>
+        <div class="card">
+          <small>✦ 流星捎来一句话</small>
+          <p id="meteor-text"></p>
+        </div>
+      </section>
+
+      <nav id="controls" class="autohide" aria-label="设置">
+        <div id="themes" role="group" aria-label="配色"></div>
+        <button id="btn-topper" type="button">
+          <svg class="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9L6.700 20l1.100-6L3.400 9.800l6-.8z" /></svg>
+          <svg class="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.600-7.500-10A4.200 4.200 0 0 1 12 7.500 4.200 4.200 0 0 1 19.500 10c0 5.400-7.500 10-7.500 10z" /></svg>
+        </button>
+        <button id="btn-replay" type="button" aria-label="从礼物盒重看一遍" title="从礼物盒重看一遍">
+          <svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.200-5.100" /><path d="M7.500 3v4.200h4.200" /></svg>
+        </button>
+        <button id="btn-camera" type="button">
+          <svg viewBox="0 0 24 24"><rect x="3" y="7" width="12.500" height="10" rx="2" /><path d="M15.500 11l5.500-3v8l-5.500-3" /><path class="slash" d="M4 4l16 16" /></svg>
+        </button>
+        <button id="btn-mute" type="button">
+          <svg viewBox="0 0 24 24"><path d="M4 10v4h3.500L12 18V6L7.500 10z" /><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" /><path class="slash" d="M16 9.500l5 5M21 9.500l-5 5" /></svg>
+        </button>
+        <button id="btn-panel" type="button" aria-label="文字和照片" title="文字和照片">
+          <svg viewBox="0 0 24 24"><path d="M4 8h9M18 8h2M4 16h2M11 16h9" /><circle cx="15.500" cy="8" r="2.300" /><circle cx="8.500" cy="16" r="2.300" /></svg>
+        </button>
+      </nav>
+
+      <div id="dock" class="autohide">
+        <button id="btn-shoot" type="button">拍照</button>
+        <button id="btn-morph" type="button">散成星河</button>
+        <button id="btn-upload" type="button">上传照片</button>
+        <input id="file" type="file" accept="image/*" multiple hidden />
+      </div>
+
+      <button id="video-sound" type="button" hidden aria-pressed="false">🔇 开声音</button>
+      <button id="close-hint" type="button">点任意处关闭</button>
+
+      <div id="savebar" hidden>
+        <span>挂到树上了</span>
+        <button id="savebar-btn" type="button">保存照片</button>
+      </div>
+
+      <div id="guide" hidden>
+        <div class="card" aria-live="polite"><b></b><span><strong></strong><small></small></span><em>做到了</em></div>
+        <div class="dots"></div>
+        <button id="guide-skip" type="button">跳过</button>
+      </div>
+
+      <section id="setup" class="sheet" data-tab="props" aria-label="拍照前的装饰">
+        <p id="setup-name"></p>
+        <div class="chips presets" data-group="preset" role="group" aria-label="一键风格配方"></div>
+        <div class="tabs" role="group" aria-label="装饰分类">
+          <button type="button" data-tab="props">道具</button><button type="button" data-tab="face" data-pro>美颜</button><button type="button" data-tab="bg">背景</button><button type="button" data-tab="move" data-pro>动起来</button><button type="button" data-tab="draw" data-pro>写字</button><button type="button" data-tab="fx" data-pro>特效</button><button type="button" data-tab="style" data-pro>风格</button><button type="button" data-tab="size" data-pro>尺寸</button><button type="button" data-tab="filter">滤镜</button><button type="button" data-more-toggle aria-pressed="false">更多</button>
+        </div>
+        <div class="sec" data-sec="props"><h3>道具</h3><div class="props" data-group="props" role="group" aria-label="道具"></div><div class="chips wear" data-group="wear" role="group" aria-label="穿戴"></div><button type="button" class="chip-act" data-pro data-face3d-toggle aria-pressed="false">启用 3D 专业模式</button><div class="face3d-panel" data-pro data-face3d-panel hidden><div class="chips" data-group="face3dOpts" role="group" aria-label="3D 专业选项"></div><label class="slider"><span>表情灵敏度</span><input type="range" min="50" max="150" value="100" data-range="exprSens" /></label></div><p class="note" data-props-note></p></div>
+        <div class="sec" data-sec="face" data-pro><h3>美颜</h3><div class="chips" data-group="face" role="group" aria-label="美颜"></div><div class="chips wear" data-group="eyeLight" role="group" aria-label="眼神光"></div><div class="sliders"><label class="slider"><span>美颜强度</span><input type="range" min="0" max="100" data-range="beautyAmt" /></label><label class="slider"><span>冷暖肤色</span><input type="range" min="0" max="100" value="50" data-range="skinTone" /></label><label class="slider"><span>瘦脸</span><input type="range" min="0" max="100" value="0" data-range="slimFace" /></label><label class="slider"><span>大眼</span><input type="range" min="0" max="100" value="0" data-range="bigEye" /></label><label class="slider"><span>小鼻</span><input type="range" min="0" max="100" value="0" data-range="slimNose" /></label></div><p class="note" data-cam-note></p></div>
+        <div class="sec" data-sec="bg"><h3>背景</h3><div class="chips bgs" data-group="bg" role="group" aria-label="背景"></div><p class="note" data-cam-note></p></div>
+        <div class="sec" data-sec="move" data-pro><h3>动起来</h3><div class="chips" data-group="move" role="group" aria-label="跟着身体动的特效"></div><p class="note" data-move-note></p></div>
+        <div class="sec" data-sec="draw" data-pro><h3>写字</h3><div class="chips pen-modes" data-group="penMode" role="group" aria-label="落笔方式"></div><div class="chips brushes" data-group="brush" role="group" aria-label="笔刷"></div><div class="pen"><button type="button" class="pen-toggle" data-pen-toggle aria-pressed="false">✍️ 开始写</button><div class="pens" data-group="pen" role="group" aria-label="笔的颜色"></div><span class="pen-edit"><button type="button" class="ghost" data-pen-undo>撤一笔</button><button type="button" class="ghost" data-pen-clear>清除</button></span></div><p class="note" data-pen-note>伸出食指在空中写，写得越快笔锋越细；也能直接用手指或鼠标写</p></div>
+        <div class="sec" data-sec="fx" data-pro><h3>特效</h3><div class="chips" data-group="fx" role="group" aria-label="特效"></div></div>
+        <div class="sec" data-sec="style" data-pro><h3>风格</h3><div class="styles" data-group="style" role="group" aria-label="风格"></div><div class="chips wear" data-group="badge" role="group" aria-label="角标印章"></div><div class="chips wear" data-group="dateStyle" role="group" aria-label="日期样式"></div></div>
+        <div class="sec" data-sec="size" data-pro><h3>尺寸</h3><div class="chips sizes" data-group="size" role="group" aria-label="尺寸"></div></div>
+        <div class="sec" data-sec="filter"><h3>滤镜</h3><div class="chips" data-group="filter" role="group" aria-label="滤镜"></div><div class="sliders"><label class="slider"><span>强度</span><input type="range" min="0" max="100" data-range="filterAmt" /></label><label class="slider" data-pro><span>颗粒</span><input type="range" min="0" max="100" data-range="grainAmt" /></label><label class="slider" data-pro><span>色散</span><input type="range" min="0" max="100" value="0" data-range="chromaAmt" /></label><label class="slider" data-pro><span>暗角</span><input type="range" min="0" max="100" data-range="vignetteAmt" /></label></div><button type="button" class="chip-act" data-pro data-cube-import>导入 .cube 胶片 LUT</button></div>
+        <button type="button" class="chip-act more-wide" data-more-toggle aria-pressed="false">更多</button>
+        <div class="mode" role="group" aria-label="拍照还是录视频"><button type="button" data-mode="photo">📷 拍照片</button><button type="button" data-mode="video">🎬 录视频</button></div>
+        <div class="vid-opts" hidden><div class="chips" data-group="vidDur" role="group" aria-label="时长"></div><button type="button" class="chip-act" data-mic-toggle aria-pressed="true">🎙️ 录音</button><label class="slider"><span>音乐音量</span><input type="range" min="0" max="100" value="100" data-range="musicVol" /></label><button type="button" class="chip-act" data-ringlight-toggle aria-pressed="false">☀ 屏幕补光</button></div>
+        <div class="photo-opts"><button type="button" class="chip-act" data-ringlight-toggle aria-pressed="false">☀ 屏幕补光</button><button type="button" class="chip-act" data-pick6-toggle aria-pressed="true">🎞 连拍 6 选 4</button></div><input id="cube-file" type="file" accept=".cube" hidden />
+        <div class="row acts">
+          <button id="setup-exit" class="ghost" type="button">返回</button>
+          <button id="setup-go" class="primary" type="button"><b>👍</b> <span id="setup-go-label">开始拍</span></button>
+        </div>
+      </section>
+      <button id="drawer-toggle" type="button" aria-pressed="false">✨ 道具 / 背景</button>
+      <div id="quick-bar" role="toolbar" aria-label="快捷操作">
+        <button id="qb-exit" class="ghost" type="button">返回</button>
+        <button id="qb-mode" type="button">🎬 录视频</button>
+        <button id="qb-shoot" class="primary" type="button">● 拍照</button>
+        <button id="qb-retake" type="button">重拍</button>
+        <button id="qb-save" type="button">保存</button>
+        <button id="qb-ok" class="primary" type="button">👍 挂到树上</button>
+        <button id="qb-drawer" type="button">✨ 装饰</button>
+      </div>
+      <p id="shot-count" aria-live="polite"></p>
+      <p id="pose-prompt" aria-live="polite"></p>
+      <div id="ringlight" aria-hidden="true"></div>
+
+      <section id="picker" aria-label="从连拍中选 4 张" hidden>
+        <div class="picker-box">
+          <div class="picker-head"><h3>挑选 4 张喜欢的照片</h3><span id="picker-status">已选 0 / 4</span></div>
+          <div id="picker-grid"></div>
+          <div class="row picker-acts">
+            <button id="picker-retake" class="ghost" type="button">重拍这组</button>
+            <button id="picker-ok" class="primary" type="button" disabled>合成 4 格</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="preview" aria-label="装饰照片">
+        <canvas id="preview-img" aria-label="刚拍的照片"></canvas>
+        <video id="preview-video" playsinline muted loop hidden aria-label="刚录的视频"></video>
+        <button id="preview-unmute" type="button" hidden aria-pressed="false">🔇 试听</button>
+        <button id="preview-compare" type="button">对比原图</button>
+        <button id="preview-retake-slot" type="button" hidden>重拍这一格</button>
+        <canvas id="sticker-canvas" aria-label="贴纸，可拖动、缩放、旋转"></canvas>
+        <div id="editor" class="sheet" data-tab="sticker">
+          <div class="chips presets" data-group="preset" role="group" aria-label="一键风格配方"></div>
+          <div class="tabs" role="group" aria-label="装饰分类">
+            <button type="button" data-tab="say" data-pro>一句话</button><button type="button" data-tab="sticker">贴纸</button><button type="button" data-tab="props">道具</button><button type="button" data-tab="face" data-pro>美颜</button><button type="button" data-tab="bg">背景</button><button type="button" data-tab="move" data-pro>动起来</button><button type="button" data-tab="draw" data-pro>写字</button><button type="button" data-tab="fx" data-pro>特效</button><button type="button" data-tab="style" data-pro>风格</button><button type="button" data-tab="size" data-pro>尺寸</button><button type="button" data-tab="filter">滤镜</button><button type="button" data-more-toggle aria-pressed="false">更多</button>
+          </div>
+          <div class="sec" data-sec="say" data-pro>
+            <h3>说一句想要的样子</h3>
+            <form id="say"><input id="say-text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="戴顶圣诞帽，下点雪" aria-label="想要的样子" /><button class="primary" type="submit">试试</button></form>
+            <p id="say-reply" role="status"></p>
+            <div id="say-examples"><button type="button">戴上天使光环</button><button type="button">换成雪夜小镇</button><button type="button">美颜，再画个圣诞妆</button><button type="button">四角放雪花</button><button type="button">来点星光和暖光</button><button type="button">写上“圣诞快乐”</button></div>
+          </div>
+          <div class="sec" data-sec="sticker"><h3>贴纸</h3><div class="stickers" data-group="sticker" role="group" aria-label="贴纸"></div></div>
+          <div class="sec" data-sec="props"><h3>道具</h3><div class="props" data-group="props" role="group" aria-label="道具"></div><div class="chips wear" data-group="wear" role="group" aria-label="穿戴"></div><button type="button" class="chip-act" data-pro data-face3d-toggle aria-pressed="false">启用 3D 专业模式</button><div class="face3d-panel" data-pro data-face3d-panel hidden><div class="chips" data-group="face3dOpts" role="group" aria-label="3D 专业选项"></div><label class="slider"><span>表情灵敏度</span><input type="range" min="50" max="150" value="100" data-range="exprSens" /></label></div><p class="note" data-props-note></p></div>
+        <div class="sec" data-sec="face" data-pro><h3>美颜</h3><div class="chips" data-group="face" role="group" aria-label="美颜"></div><div class="chips wear" data-group="eyeLight" role="group" aria-label="眼神光"></div><div class="sliders"><label class="slider"><span>美颜强度</span><input type="range" min="0" max="100" data-range="beautyAmt" /></label><label class="slider"><span>冷暖肤色</span><input type="range" min="0" max="100" value="50" data-range="skinTone" /></label><label class="slider"><span>瘦脸</span><input type="range" min="0" max="100" value="0" data-range="slimFace" /></label><label class="slider"><span>大眼</span><input type="range" min="0" max="100" value="0" data-range="bigEye" /></label><label class="slider"><span>小鼻</span><input type="range" min="0" max="100" value="0" data-range="slimNose" /></label></div><p class="note" data-cam-note></p></div>
+        <div class="sec" data-sec="bg"><h3>背景</h3><div class="chips bgs" data-group="bg" role="group" aria-label="背景"></div><p class="note" data-cam-note></p></div>
+        <div class="sec" data-sec="move" data-pro><h3>动起来</h3><div class="chips" data-group="move" role="group" aria-label="跟着身体动的特效"></div><p class="note" data-move-note></p></div>
+          <div class="sec" data-sec="draw" data-pro><h3>写字</h3><div class="chips pen-modes" data-group="penMode" role="group" aria-label="落笔方式"></div><div class="chips brushes" data-group="brush" role="group" aria-label="笔刷"></div><div class="pen"><button type="button" class="pen-toggle" data-pen-toggle aria-pressed="false">✍️ 开始写</button><div class="pens" data-group="pen" role="group" aria-label="笔的颜色"></div><span class="pen-edit"><button type="button" class="ghost" data-pen-undo>撤一笔</button><button type="button" class="ghost" data-pen-clear>清除</button></span></div><p class="note" data-pen-note>伸出食指在空中写，写得越快笔锋越细；也能直接用手指或鼠标写</p></div>
+          <div class="sec" data-sec="fx" data-pro><h3>特效</h3><div class="chips" data-group="fx" role="group" aria-label="特效"></div></div>
+          <div class="sec" data-sec="style" data-pro><h3>风格</h3><div class="styles" data-group="style" role="group" aria-label="风格"></div><input id="caption-input" type="text" maxlength="36" placeholder="拍立得底部写一句话…" aria-label="底栏文字" /><div class="chips wear" data-group="captionFont" role="group" aria-label="底栏字体"></div><div class="chips wear" data-group="badge" role="group" aria-label="角标印章"></div><div class="chips wear" data-group="dateStyle" role="group" aria-label="日期样式"></div></div>
+          <div class="sec" data-sec="size" data-pro><h3>尺寸</h3><div class="chips sizes" data-group="size" role="group" aria-label="尺寸"></div></div>
+          <div class="sec" data-sec="filter"><h3>滤镜</h3><div class="chips" data-group="filter" role="group" aria-label="滤镜"></div><div class="sliders"><label class="slider"><span>强度</span><input type="range" min="0" max="100" data-range="filterAmt" /></label><label class="slider" data-pro><span>颗粒</span><input type="range" min="0" max="100" data-range="grainAmt" /></label><label class="slider" data-pro><span>色散</span><input type="range" min="0" max="100" value="0" data-range="chromaAmt" /></label><label class="slider" data-pro><span>暗角</span><input type="range" min="0" max="100" data-range="vignetteAmt" /></label></div><button type="button" class="chip-act" data-pro data-cube-import>导入 .cube 胶片 LUT</button></div>
+          <button type="button" class="chip-act more-wide" data-more-toggle aria-pressed="false">更多</button>
+          <p class="video-note">预览默认静音，可点视频右下角试听；背景音乐已一起录进视频。挂到树上的是视频中间的一帧。</p>
+          <div class="row acts">
+            <button id="preview-exit" class="ghost" type="button">返回</button>
+            <button id="preview-undo" class="ghost" type="button" disabled>撤销</button>
+            <button id="preview-retake" type="button"><b>👎</b> <span id="preview-retake-label">重拍</span></button>
+            <button id="preview-live" data-pro class="ghost" type="button">动态图</button>
+            <button id="preview-4cut" data-pro class="ghost" type="button" hidden>动态四格</button>
+            <button id="preview-share" data-pro class="ghost" type="button">社交版</button>
+            <button id="preview-save" type="button"><span id="preview-save-label">保存</span></button>
+            <button id="preview-ok" class="primary" type="button"><b>👍</b> 挂到树上</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="hud" aria-label="手势识别">
+        <canvas id="hud-canvas"></canvas>
+        <button id="hud-video" type="button" aria-pressed="false">显示画面</button>
+        <p id="hud-label">正在准备手势</p>
+        <p id="hud-hint"></p>
+      </aside>
+
+      <div id="cursor" aria-hidden="true"><i></i></div>
+      <div id="ring" aria-hidden="true">
+        <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915" /><circle class="arc" cx="18" cy="18" r="15.915" /></svg>
+      </div>
+
+      <aside id="panel" aria-label="文字和照片" hidden>
+        <div class="head"><h2>写给你的树</h2><button id="panel-close" type="button">完成</button></div>
+        <section id="album" hidden>
+          <div class="head"><h2>两个人的树</h2><button id="album-leave" type="button" hidden>停止同步</button></div>
+          <p id="album-status" role="status"></p>
+          <form id="album-form">
+            <input id="album-code" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="你们的暗号" aria-label="你们的暗号" />
+            <button id="album-join" class="primary" type="submit">开启</button>
+          </form>
+        </section>
+        <label>标题<input id="f-title" maxlength="40" autocomplete="off" /></label>
+        <label>贺卡里的话，可以换行<textarea id="f-message" rows="4" maxlength="500" placeholder="不填就不显示"></textarea></label>
+        <label>署名<input id="f-signature" maxlength="24" autocomplete="off" placeholder="不填就不显示" /></label>
+        <label>流星里的话，一行一颗<textarea id="f-meteors" rows="4"></textarea></label>
+        <label class="check"><input id="f-date" type="checkbox" />照片上印日期</label>
+        <div class="head"><h2>照片 <small id="panel-count"></small></h2><button id="panel-clear" type="button">全部清空</button></div>
+        <p id="panel-empty">还没有照片。拍一张，或者上传一张。</p>
+        <ul id="panel-photos"></ul>
+        <p id="panel-note" class="note">文字和照片只保存在这台设备的浏览器里。</p>
+      </aside>
+
+      <div id="lost" role="alert" hidden><p>画面断开了</p><button id="lost-reload" class="primary" type="button">点这里重新打开</button></div>
+      <p id="toast" role="status"></p>
+      <div id="flash"></div>
+      <div id="longpress" hidden><img id="longpress-img" alt="长按保存" /><video id="longpress-video" controls playsinline loop hidden></video><p id="longpress-tip">长按图片保存到相册</p><button id="longpress-close" type="button">好了</button></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+gift/photos-web
+.wrangler/
+.dev.vars*

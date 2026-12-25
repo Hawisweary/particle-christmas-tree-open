@@ -1,0 +1,7 @@
+// Cloudflare Pages 的设置，上线时自动读取。暗号 ALBUM_CODE 是密钥，不写在这里，设法见 README“两个人的树”。
+{
+  "name": "my-christmas-tree",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-12-22",
+  "kv_namespaces": [{ "binding": "PHOTOS", "id": "换成你自己的 KV 编号" }]
+}
